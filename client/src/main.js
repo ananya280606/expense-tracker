@@ -1,0 +1,258 @@
+import "./style.css";
+
+import {
+    getState,
+    subscribe,
+    loadExpenses,
+    addExpense,
+    editExpense,
+    removeExpense
+} from "./store/expenseStore.js";
+
+import {
+    renderSummary,
+    renderExpenses,
+    renderCategories
+} from "./ui/render.js";
+
+import { debounce } from "./utils/helpers.js";
+
+const form = document.querySelector("#expense-form");
+const titleInput = document.querySelector("#title");
+const amountInput = document.querySelector("#amount");
+const categoryInput = document.querySelector("#category");
+const dateInput = document.querySelector("#date");
+const noteInput = document.querySelector("#note");
+const expenseIdInput = document.querySelector("#expense-id");
+const saveButton = document.querySelector("#save-button");
+const cancelButton = document.querySelector("#cancel-edit");
+const statusMessage = document.querySelector("#status-message");
+const toast = document.querySelector("#toast");
+
+let currentFilters = {};
+let pendingDeleteTimer = null;
+let toastTimer = null;
+
+// Render data whenever the store changes
+subscribe((state) => {
+    renderSummary(state.stats);
+    renderExpenses(state.expenses);
+    renderCategories(state.stats?.byCategory);
+});
+
+// Load expenses from the backend
+async function loadData(filters = currentFilters) {
+    currentFilters = { ...filters };
+    statusMessage.textContent = "Loading expenses...";
+
+    try {
+        await loadExpenses(currentFilters);
+        statusMessage.textContent = "";
+    } catch (error) {
+        statusMessage.textContent = error.message;
+    }
+}
+
+// Show a message at the bottom of the page
+function showToast(message, action) {
+    clearTimeout(toastTimer);
+
+    toast.replaceChildren();
+
+    const text = document.createElement("span");
+    text.textContent = message;
+    toast.append(text);
+
+    if (action) {
+        const button = document.createElement("button");
+        button.textContent = action.label;
+        button.style.marginLeft = "12px";
+        button.addEventListener("click", action.callback);
+        toast.append(button);
+    }
+
+    toast.style.display = "block";
+
+    toastTimer = setTimeout(() => {
+        toast.style.display = "none";
+    }, 5000);
+}
+
+// Reset the form after adding or editing
+function resetForm() {
+    form.reset();
+    expenseIdInput.value = "";
+    document.querySelector("#form-heading").textContent = "Add Expense";
+    saveButton.textContent = "Add Expense";
+    cancelButton.hidden = true;
+    dateInput.max = new Date().toISOString().split("T")[0];
+    dateInput.value = dateInput.max;
+}
+
+// Add or update an expense
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!form.reportValidity()) {
+        return;
+    }
+
+    const expense = {
+        title: titleInput.value.trim(),
+        amount: Number(amountInput.value),
+        category: categoryInput.value,
+        date: dateInput.value,
+        note: noteInput.value.trim()
+    };
+
+    const id = expenseIdInput.value;
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving...";
+
+    try {
+        if (id) {
+            await editExpense(id, expense);
+            showToast("Expense updated successfully.");
+        } else {
+            await addExpense(expense);
+            showToast("Expense added successfully.");
+        }
+
+        resetForm();
+        await loadData();
+    } catch (error) {
+        showToast(error.message);
+    } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = expenseIdInput.value
+            ? "Update Expense"
+            : "Add Expense";
+    }
+});
+
+// Cancel editing
+cancelButton.addEventListener("click", resetForm);
+
+// Handle Edit and Delete buttons
+document.querySelector("#expense-list").addEventListener("click", async (event) => {
+    const button = event.target.closest("button[data-action]");
+
+    if (!button) {
+        return;
+    }
+
+    const id = Number(button.dataset.id);
+    const action = button.dataset.action;
+
+    if (action === "edit") {
+        const expense = getState().expenses.find((item) => item.id === id);
+
+        if (!expense) {
+            return;
+        }
+
+        expenseIdInput.value = expense.id;
+        titleInput.value = expense.title;
+        amountInput.value = expense.amount;
+        categoryInput.value = expense.category;
+        dateInput.value = expense.date;
+        noteInput.value = expense.note || "";
+
+        document.querySelector("#form-heading").textContent = "Edit Expense";
+        saveButton.textContent = "Update Expense";
+        cancelButton.hidden = false;
+
+        form.scrollIntoView({ behavior: "smooth" });
+        titleInput.focus();
+    }
+
+    if (action === "delete") {
+        if (pendingDeleteTimer) {
+            clearTimeout(pendingDeleteTimer);
+        }
+
+        const state = getState();
+        const expense = state.expenses.find((item) => item.id === id);
+
+        if (!expense) {
+            return;
+        }
+
+        showToast(`"${expense.title}" will be deleted.`, {
+            label: "Undo",
+            callback: () => {
+                clearTimeout(pendingDeleteTimer);
+                pendingDeleteTimer = null;
+                showToast("Deletion cancelled.");
+            }
+        });
+
+        // Wait five seconds before deleting
+        pendingDeleteTimer = setTimeout(async () => {
+            try {
+                await removeExpense(id);
+                await loadData();
+                showToast("Expense deleted.");
+            } catch (error) {
+                showToast(error.message);
+            }
+
+            pendingDeleteTimer = null;
+        }, 5000);
+    }
+});
+
+// Search after the user stops typing
+const searchExpenses = debounce(() => {
+    loadData({
+        ...currentFilters,
+        search: document.querySelector("#search").value.trim()
+    });
+}, 300);
+
+document.querySelector("#search").addEventListener("input", searchExpenses);
+
+// Apply category filter
+document.querySelector("#filter-category").addEventListener("change", (event) => {
+    loadData({
+        ...currentFilters,
+        category: event.target.value
+    });
+});
+
+// Apply month filter
+document.querySelector("#filter-month").addEventListener("change", (event) => {
+    loadData({
+        ...currentFilters,
+        month: event.target.value
+    });
+});
+
+// Apply sorting
+document.querySelector("#sort").addEventListener("change", (event) => {
+    loadData({
+        ...currentFilters,
+        sort: event.target.value
+    });
+});
+
+// Back to top button
+const backToTop = document.querySelector("#back-to-top");
+
+window.addEventListener("scroll", () => {
+    backToTop.hidden = window.scrollY < 300;
+});
+
+backToTop.addEventListener("click", () => {
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+});
+
+// Set today's date as the default date
+resetForm();
+
+// Load initial data
+loadData();
