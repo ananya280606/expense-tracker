@@ -546,7 +546,6 @@ app.patch("/api/expenses/:id", async (req, res, next) => {
 
 // Delete an expense
 
-// Delete an expense
 app.delete("/api/expenses/:id", async (req, res, next) => {
     try {
         const id = Number(req.params.id);
