@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "title": "Lunch",
+    "amount": 250,
+    "category": "food",
+    "date": "2026-12-20",
+    "note": "Lunch with friends"
+  },
+  {
+    "id": 2,
+    "title": "Bus Ticket",
+    "amount": 120,
+    "category": "travel",
+    "date": "2026-12-19",
+    "note": "College commute"
+  },
+  {
+    "id": 3,
+    "title": "Notebook",
+    "amount": 180,
+    "category": "study",
+    "date": "2026-11-15",
+    "note": "Semester notes"
+  },
+  {
+    "id": 4,
+    "title": "Electricity Bill",
+    "amount": 900,
+    "category": "bills",
+    "date": "2026-11-10",
+    "note": ""
+  },
+  {
+    "id": 5,
+    "title": "Movie",
+    "amount": 350,
+    "category": "fun",
+    "date": "2026-12-10",
+    "note": "Weekend movie"
+  },
+  {
+    "id": 6,
+    "title": "Snacks",
+    "amount": 100,
+    "category": "food",
+    "date": "2026-11-25",
+    "note": "Evening snacks"
+  }
+]
