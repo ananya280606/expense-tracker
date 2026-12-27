@@ -6,7 +6,8 @@ import {
     loadExpenses,
     addExpense,
     editExpense,
-    removeExpense
+    removeExpense,
+    updateExpenseFields
 } from "./store/expenseStore.js";
 
 import {
@@ -145,6 +146,24 @@ document.querySelector("#expense-list").addEventListener("click", async (event) 
     const id = Number(button.dataset.id);
     const action = button.dataset.action;
 
+   if (action === "edit-amount") {
+    const expense = getState().expenses.find((item) => item.id === id);
+
+    if (!expense) {
+        return;
+    }
+
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0.01";
+    input.step = "0.01";
+    input.value = expense.amount;
+    input.dataset.editAmount = id;
+
+    button.replaceWith(input);
+    input.focus();
+    input.select();
+}
     if (action === "edit") {
         const expense = getState().expenses.find((item) => item.id === id);
 
@@ -200,6 +219,46 @@ document.querySelector("#expense-list").addEventListener("click", async (event) 
 
             pendingDeleteTimer = null;
         }, 5000);
+    }
+});
+
+// Handle Enter and Escape for inline amount editing
+document.querySelector("#expense-list").addEventListener("keydown", async (event) => {
+    const input = event.target;
+
+    if (!input.matches("input[data-edit-amount]")) return;
+
+    const id = Number(input.dataset.editAmount);
+
+    // Cancel editing
+    if (event.key === "Escape") {
+        renderExpenses(getState().expenses);
+        return;
+    }
+
+    // Save the updated amount
+    if (event.key === "Enter") {
+        const amount = Number(input.value);
+
+        if (
+            !Number.isFinite(amount) ||
+            amount <= 0 ||
+            !/^\d+(\.\d{1,2})?$/.test(input.value)
+        ) {
+            showToast("Enter a valid amount (up to 2 decimal places).");
+            return;
+        }
+
+        input.disabled = true;
+
+        try {
+            await updateExpenseFields(id, { amount });
+            showToast("Amount updated successfully.");
+            await loadData();
+        } catch (error) {
+            showToast(error.message);
+            renderExpenses(getState().expenses);
+        }
     }
 });
 

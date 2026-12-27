@@ -496,3 +496,17 @@ button:disabled {
         transition-duration: 0.01ms !important;
     }
 }
+
+.amount-button {
+    border: none;
+    background: transparent;
+    color: var(--primary);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 4px 0;
+}
+
+.amount-button:hover {
+    text-decoration: underline;
+}

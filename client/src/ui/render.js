@@ -41,13 +41,19 @@ export function renderExpenses(expenses) {
 
         const details = document.createElement("p");
         details.textContent =
-            `${expense.category} · ${expense.date} · ${currency.format(expense.amount)}`;
+            `${expense.category} · ${expense.date}`;
+
+        const amount = document.createElement("button");
+        amount.type = "button";
+        amount.className = "amount-button";
+        amount.textContent = currency.format(expense.amount);
+        amount.dataset.action = "edit-amount";
+        amount.dataset.id = expense.id;
 
         const note = document.createElement("p");
         note.textContent = expense.note || "";
 
-        info.append(title, details, note);
-
+        info.append(title, details, amount, note);
         const actions = document.createElement("div");
         actions.className = "expense-actions";
 
