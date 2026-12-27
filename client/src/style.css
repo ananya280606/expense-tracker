@@ -510,3 +510,10 @@ button:disabled {
 .amount-button:hover {
     text-decoration: underline;
 }
+
+.input-hint {
+    display: block;
+    margin-top: 5px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
