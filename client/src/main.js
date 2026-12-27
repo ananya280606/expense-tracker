@@ -16,7 +16,7 @@ import {
     renderCategories
 } from "./ui/render.js";
 
-import { debounce } from "./utils/helpers.js";
+import { debounce, throttle } from "./utils/helpers.js";
 
 const form = document.querySelector("#expense-form");
 const titleInput = document.querySelector("#title");
@@ -317,9 +317,11 @@ document.querySelector("#sort").addEventListener("change", (event) => {
 // Back to top button
 const backToTop = document.querySelector("#back-to-top");
 
-window.addEventListener("scroll", () => {
+const handleScroll = throttle(() => {
     backToTop.hidden = window.scrollY < 300;
-});
+}, 200);
+
+window.addEventListener("scroll", handleScroll);
 
 backToTop.addEventListener("click", () => {
     window.scrollTo({
