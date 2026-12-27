@@ -14,12 +14,27 @@
   <body>
     <div id="app">
       <header class="header">
-        <div class="header-content">
-          <span class="eyebrow">PERSONAL FINANCE</span>
-          <h1>Expense Tracker</h1>
-          <p>Track your spending and manage your money.</p>
+    <div class="header-content">
+        <div class="header-top">
+            <div>
+                <span class="eyebrow">PERSONAL FINANCE</span>
+                <h1>Expense Tracker</h1>
+                <p>Track your spending and manage your money.</p>
+            </div>
         </div>
-      </header>
+    </div>
+
+    <button
+        type="button"
+        id="theme-toggle"
+        class="theme-toggle"
+        aria-label="Switch to dark mode"
+        title="Switch to dark mode"
+    >
+        <span id="theme-icon" aria-hidden="true">🌙</span>
+        <span id="theme-label">Dark mode</span>
+    </button>
+</header>
 
       <main>
         <!-- Expense summary -->

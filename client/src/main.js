@@ -34,6 +34,45 @@ let currentFilters = {};
 let pendingDeleteTimer = null;
 let toastTimer = null;
 
+// Theme toggle
+const themeToggle = document.querySelector("#theme-toggle");
+const themeIcon = document.querySelector("#theme-icon");
+const themeLabel = document.querySelector("#theme-label");
+
+function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+
+    const isDark = theme === "dark";
+
+    themeIcon.textContent = isDark ? "☀️" : "🌙";
+    themeLabel.textContent = isDark ? "Light mode" : "Dark mode";
+
+    themeToggle.setAttribute(
+        "aria-label",
+        isDark ? "Switch to light mode" : "Switch to dark mode"
+    );
+
+    themeToggle.title = isDark
+        ? "Switch to light mode"
+        : "Switch to dark mode";
+
+    document.querySelector('meta[name="theme-color"]')
+        .setAttribute("content", isDark ? "#191a2a" : "#f5f6fc");
+}
+
+// Restore saved theme
+const savedTheme = localStorage.getItem("expense-tracker-theme");
+applyTheme(savedTheme === "dark" ? "dark" : "light");
+
+// Switch theme
+themeToggle.addEventListener("click", () => {
+    const currentTheme = document.documentElement.dataset.theme;
+    const newTheme = currentTheme === "dark" ? "light" : "dark";
+
+    localStorage.setItem("expense-tracker-theme", newTheme);
+    applyTheme(newTheme);
+});
+
 let searchController = null;
 
 // Render data whenever the store changes
