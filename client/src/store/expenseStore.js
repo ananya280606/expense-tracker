@@ -35,11 +35,16 @@ export function subscribe(listener) {
 }
 
 // Load expenses and statistics together
-export async function loadExpenses(params = {}) {
+export async function loadExpenses(params = {}, signal) {
     const [expenseData, statsData] = await Promise.all([
-        getExpenses(params),
-        getStats(params.month)
+        getExpenses(params, signal),
+        getStats(params.month, signal)
     ]);
+
+    // Ignore results if this request was cancelled
+    if (signal?.aborted) {
+        return getState();
+    }
 
     expenses = expenseData;
     stats = statsData;

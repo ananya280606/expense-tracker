@@ -34,6 +34,8 @@ let currentFilters = {};
 let pendingDeleteTimer = null;
 let toastTimer = null;
 
+let searchController = null;
+
 // Render data whenever the store changes
 subscribe((state) => {
     renderSummary(state.stats);
@@ -44,12 +46,28 @@ subscribe((state) => {
 // Load expenses from the backend
 async function loadData(filters = currentFilters) {
     currentFilters = { ...filters };
+
+    // Cancel the previous request
+    if (searchController) {
+        searchController.abort();
+    }
+
+    searchController = new AbortController();
+    const signal = searchController.signal;
+
     statusMessage.textContent = "Loading expenses...";
 
     try {
-        await loadExpenses(currentFilters);
-        statusMessage.textContent = "";
+        await loadExpenses(currentFilters, signal);
+
+        if (!signal.aborted) {
+            statusMessage.textContent = "";
+        }
     } catch (error) {
+        if (error.name === "AbortError") {
+            return;
+        }
+
         statusMessage.textContent = error.message;
     }
 }

@@ -14,7 +14,18 @@ async function fetchJson(path, options = {}) {
         const timeoutId = setTimeout(() => {
             controller.abort();
         }, 6000);
-
+        // Cancel request if the caller aborts it
+        if (options.signal) {
+            if (options.signal.aborted) {
+                controller.abort();
+            } else {
+                options.signal.addEventListener(
+                    "abort",
+                    () => controller.abort(),
+                    { once: true }
+                );
+            }
+        }
         try {
             const response = await fetch(`${API_URL}${path}`, {
                 ...options,
@@ -51,6 +62,11 @@ async function fetchJson(path, options = {}) {
         } catch (error) {
             clearTimeout(timeoutId);
 
+            // Don't retry requests cancelled by the caller
+            if (options.signal?.aborted) {
+                throw error;
+            }
+
             const shouldRetry =
                 error.name === "AbortError" ||
                 error instanceof TypeError;
@@ -74,19 +90,22 @@ async function fetchJson(path, options = {}) {
 }
 
 // GET all expenses
-export function getExpenses(params = {}) {
+export function getExpenses(params = {}, signal) {
     const query = new URLSearchParams(params).toString();
 
-    return fetchJson(`/api/expenses${query ? `?${query}` : ""}`);
+    return fetchJson(
+        `/api/expenses${query ? `?${query}` : ""}`,
+        { signal }
+    );
 }
 
 // GET expense statistics
-export function getStats(month) {
+export function getStats(month, signal) {
     const query = month
         ? `?${new URLSearchParams({ month })}`
         : "";
 
-    return fetchJson(`/api/expenses/stats${query}`);
+    return fetchJson(`/api/expenses/stats${query}`, { signal });
 }
 
 // GET expense by ID
