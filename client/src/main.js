@@ -139,6 +139,7 @@ function showToast(message, action) {
 // Reset the form after adding or editing
 function resetForm() {
     form.reset();
+    categoryInput.dispatchEvent(new Event("change"));
     expenseIdInput.value = "";
     document.querySelector("#form-heading").textContent = "Add Expense";
     saveButton.textContent = "Add Expense";
@@ -232,6 +233,7 @@ document.querySelector("#expense-list").addEventListener("click", async (event) 
         titleInput.value = expense.title;
         amountInput.value = expense.amount;
         categoryInput.value = expense.category;
+        categoryInput.dispatchEvent(new Event("change"));
         dateInput.value = expense.date;
         noteInput.value = expense.note || "";
 
@@ -467,7 +469,8 @@ function setupCustomDropdown(selectId) {
     updateSelection();
 }
 
-// Initialize both custom dropdowns
+// Initialize all custom dropdowns
+setupCustomDropdown("category");
 setupCustomDropdown("filter-category");
 setupCustomDropdown("sort");
 
