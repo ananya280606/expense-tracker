@@ -353,6 +353,124 @@ document.querySelector("#sort").addEventListener("change", (event) => {
     });
 });
 
+// Custom dropdowns for expense filters
+function setupCustomDropdown(selectId) {
+    const select = document.querySelector(`#${selectId}`);
+
+    if (!select) return;
+
+    const label = document.querySelector(`label[for="${selectId}"]`);
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "custom-select";
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "custom-select-trigger";
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.setAttribute("aria-label", label?.textContent || "Select option");
+
+    const arrow = document.createElement("span");
+    arrow.className = "custom-select-arrow";
+
+    trigger.append(arrow);
+
+    const selectedText = document.createElement("span");
+    selectedText.className = "custom-select-value";
+
+    trigger.prepend(selectedText);
+
+    const menu = document.createElement("div");
+    menu.className = "custom-select-menu";
+    menu.setAttribute("role", "listbox");
+
+    function updateSelection() {
+        const selectedOption = select.options[select.selectedIndex];
+
+        selectedText.textContent = selectedOption.textContent;
+
+        menu.querySelectorAll(".custom-select-option").forEach((option) => {
+            const isSelected = option.dataset.value === select.value;
+
+            option.classList.toggle("selected", isSelected);
+            option.setAttribute("aria-selected", String(isSelected));
+        });
+    }
+
+    // Create custom options from the original select
+    Array.from(select.options).forEach((option) => {
+        const item = document.createElement("button");
+
+        item.type = "button";
+        item.className = "custom-select-option";
+        item.textContent = option.textContent;
+        item.dataset.value = option.value;
+        item.setAttribute("role", "option");
+
+        item.addEventListener("click", () => {
+            select.value = option.value;
+
+            // Keep existing change listeners working
+            select.dispatchEvent(new Event("change", {
+                bubbles: true
+            }));
+
+            updateSelection();
+            closeMenu();
+        });
+
+        menu.append(item);
+    });
+
+    function openMenu() {
+        wrapper.classList.add("is-open");
+        trigger.setAttribute("aria-expanded", "true");
+    }
+
+    function closeMenu() {
+        wrapper.classList.remove("is-open");
+        trigger.setAttribute("aria-expanded", "false");
+    }
+
+    trigger.addEventListener("click", () => {
+        if (wrapper.classList.contains("is-open")) {
+            closeMenu();
+        } else {
+            openMenu();
+        }
+    });
+
+    // Close when clicking outside
+    document.addEventListener("click", (event) => {
+        if (!wrapper.contains(event.target)) {
+            closeMenu();
+        }
+    });
+
+    // Close with Escape
+    wrapper.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            closeMenu();
+            trigger.focus();
+        }
+    });
+
+    // Keep the custom UI in sync with the original select
+    select.addEventListener("change", updateSelection);
+
+    select.classList.add("custom-select-source");
+
+    wrapper.append(trigger, menu);
+    select.insertAdjacentElement("afterend", wrapper);
+
+    updateSelection();
+}
+
+// Initialize both custom dropdowns
+setupCustomDropdown("filter-category");
+setupCustomDropdown("sort");
+
 // Back to top button
 const backToTop = document.querySelector("#back-to-top");
 
